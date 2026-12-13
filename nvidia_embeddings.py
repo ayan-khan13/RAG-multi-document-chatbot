@@ -1,12 +1,28 @@
+
 import os
 import requests
+import streamlit as st
 from langchain_core.embeddings import Embeddings
 
 
 class NemotronEmbeddings(Embeddings):
 
     def __init__(self):
+        # First check environment variables
         self.api_key = os.getenv("NVIDIA_API_KEY")
+
+        # If not found, check Streamlit Secrets
+        if not self.api_key:
+            try:
+                self.api_key = st.secrets["NVIDIA_API_KEY"]
+            except Exception:
+                self.api_key = None
+
+        if not self.api_key:
+            raise ValueError("NVIDIA_API_KEY is missing. Check Streamlit Secrets.")
+
+        self.api_key = self.api_key.strip()
+
         self.url = "https://integrate.api.nvidia.com/v1/embeddings"
         self.model = "nvidia/nemotron-3.5-embed-1b"
 
@@ -31,6 +47,12 @@ class NemotronEmbeddings(Embeddings):
             json=payload,
             timeout=120
         )
+
+        if response.status_code == 401:
+            raise ValueError(
+                "NVIDIA rejected the API key. Check that your NVIDIA_API_KEY "
+                "in Streamlit Secrets is valid and active."
+            )
 
         response.raise_for_status()
 
