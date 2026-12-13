@@ -4,6 +4,8 @@
 
 A Retrieval-Augmented Generation (RAG) app that lets you chat with your course PDFs. Upload a textbook or notes, and ask questions. Answers are generated **only from the document content**, so the model doesn't make things up.
 
+**Live demo:** [https://rag-multi-document-chatbot-uydygvxobabnmz4wdqeder.streamlit.app/]
+
 ## Features
 - 📄 Upload PDF documents (up to 100 MB) [verify]
 - 🗂️ Persistent book library, so previously uploaded PDFs are saved in `book_library.json` and don't need re-processing [verify]
