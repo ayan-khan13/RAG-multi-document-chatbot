@@ -29,8 +29,25 @@ st.set_page_config(
 
 MAX_FILE_SIZE = 100 * 1024 * 1024
 
-DB_DIRECTORY = "chroma_library"
-LIBRARY_FILE = "book_library.json"
+# Generate a unique ID for each browser session
+if "session_id" not in st.session_state:
+    st.session_state.session_id = uuid.uuid4().hex
+
+# Create separate storage for each session
+SESSION_DIRECTORY = os.path.join(
+    "user_sessions",
+    st.session_state.session_id
+)
+
+DB_DIRECTORY = os.path.join(
+    SESSION_DIRECTORY,
+    "chroma_library"
+)
+
+LIBRARY_FILE = os.path.join(
+    SESSION_DIRECTORY,
+    "book_library.json"
+)
 
 
 # =====================================================
