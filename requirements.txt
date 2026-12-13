@@ -1,0 +1,26 @@
+# Core LangChain
+langchain
+langchain-core
+langchain-community
+langchain-text-splitters
+
+# LLM Providers
+langchain-groq
+langchain-openai
+
+# RAG and Vector Databases
+pypdf
+faiss-cpu
+chromadb
+langchain-chroma
+tiktoken
+
+# API Backend
+fastapi
+uvicorn
+
+# Frontend
+streamlit
+
+# Environment Variables
+python-dotenv

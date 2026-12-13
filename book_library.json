@@ -1,0 +1,20 @@
+{
+    "87b8e187fd734b549a18cf2e206e6415": {
+        "id": "87b8e187fd734b549a18cf2e206e6415",
+        "name": "GRU.pdf",
+        "collection": "book_87b8e187fd734b549a18cf2e206e6415",
+        "pages": 15,
+        "chunks": 75,
+        "size": 884700,
+        "hash": "61c6d2f313bd8f85f4d9e37eb58470ec0a7c025fb0e92254bd99a12f931e27bd"
+    },
+    "afea2aadf06049d3b6c298e4aa1d9033": {
+        "id": "afea2aadf06049d3b6c298e4aa1d9033",
+        "name": "MACHINE LEARNING notes.pdf",
+        "collection": "book_afea2aadf06049d3b6c298e4aa1d9033",
+        "pages": 135,
+        "chunks": 253,
+        "size": 5232239,
+        "hash": "55bdade381bb03b957b4ad70fcd47311a24d7b0f01a5163f8a5e96c5e31f9719"
+    }
+}
