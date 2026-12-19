@@ -1,3 +1,4 @@
+# app.py
 import os
 import json
 import uuid
@@ -39,7 +40,9 @@ MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB per PDF
 if "session_id" not in st.session_state:
     st.session_state.session_id = uuid.uuid4().hex
 
-SESSION_DIRECTORY = os.path.join("user_sessions", st.session_state.session_id)
+SESSION_DIRECTORY = os.path.join(
+    "user_sessions", "minilm_v1", st.session_state.session_id
+)
 DB_DIRECTORY = os.path.join(SESSION_DIRECTORY, "chroma_library")
 LIBRARY_FILE = os.path.join(SESSION_DIRECTORY, "book_library.json")
 Path(DB_DIRECTORY).mkdir(parents=True, exist_ok=True)
@@ -1317,17 +1320,34 @@ def process_pdf(uploaded_file=None, *, file_name=None, file_bytes=None):
         if not documents:
             raise ValueError("No readable content was found in this PDF.")
 
-        splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+        splitter = RecursiveCharacterTextSplitter(chunk_size=700, chunk_overlap=100)
         chunks = splitter.split_documents(documents)
         if not chunks:
             raise ValueError("No text chunks could be extracted from this PDF.")
 
-        Chroma.from_documents(
-            documents=chunks,
-            embedding=get_embedding_model(),
-            collection_name=collection_name,
-            persist_directory=DB_DIRECTORY,
-        )
+        bar = st.progress(0, text="Loading embedding model...")
+
+        try:
+            store = Chroma(
+                collection_name=collection_name,
+                persist_directory=DB_DIRECTORY,
+                embedding_function=get_embedding_model(),
+            )
+
+            for start in range(0, len(chunks), 16):
+                end = min(start + 16, len(chunks))
+
+                bar.progress(
+                    start / len(chunks),
+                    text=f"Indexing chunks {start + 1}–{end} of {len(chunks)}"
+                )
+
+                store.add_documents(chunks[start:end])
+
+            bar.progress(1.0, text="Indexing completed!")
+
+        finally:
+            bar.empty()
 
         return {
             "id": book_id,
