@@ -1,3 +1,6 @@
+# 
+
+
 # Core LangChain
 langchain
 langchain-core
@@ -7,6 +10,10 @@ langchain-text-splitters
 # LLM Providers
 langchain-groq
 langchain-openai
+
+# Hugging Face Embeddings
+langchain-huggingface
+sentence-transformers
 
 # RAG and Vector Databases
 pypdf
