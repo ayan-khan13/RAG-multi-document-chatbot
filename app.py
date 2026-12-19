@@ -10,11 +10,12 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
-from langchain_core.prompts import ChatPromptTemplate
 from nvidia_embeddings import NemotronEmbeddings
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
+
+from main import answer_question
 
 
 # ============================================================================
@@ -1270,34 +1271,6 @@ def save_library(library):
         json.dump(library, file, indent=4)
 
 
-prompt = ChatPromptTemplate.from_messages(
-    [
-        (
-            "system",
-            """You are CourseMate AI, a helpful AI learning assistant.
-Answer the user's question using ONLY the provided context.
-
-Instructions:
-1. Give accurate and relevant answers.
-2. Explain difficult concepts in simple language.
-3. Use examples when helpful.
-4. Do not make up information.
-5. Do not use external knowledge.
-6. If the answer is not available in the context, say exactly:
-   "I could not find the answer in the document.""",
-        ),
-        (
-            "human",
-            """Context:
-{context}
-
-Question:
-{question}""",
-        ),
-    ]
-)
-
-
 def process_pdf(uploaded_file=None, *, file_name=None, file_bytes=None):
     """Index a PDF from either a Streamlit upload or queued file bytes."""
     book_id = uuid.uuid4().hex
@@ -1397,22 +1370,7 @@ def delete_all_books(library):
 
 
 def get_answer(query, book):
-    vectorstore = get_vectorstore(book)
-    retriever = vectorstore.as_retriever(
-        search_type="mmr",
-        search_kwargs={"k": 4, "fetch_k": 10, "lambda_mult": 0.5},
-    )
-    docs = retriever.invoke(query)
-    if not docs:
-        return "I could not find the answer in the document.", []
-
-    context = "\n\n".join(
-        f"Page {doc.metadata.get('page', 0) + 1}:\n{doc.page_content}"
-        for doc in docs
-    )
-    response = get_llm().invoke(prompt.invoke({"context": context, "question": query}))
-    source_pages = sorted({doc.metadata.get("page", 0) + 1 for doc in docs})
-    return response.content, source_pages
+    return answer_question(query, get_vectorstore(book), get_llm())
 
 
 # ============================================================================
@@ -1868,7 +1826,7 @@ else:
                 "Summarise the main ideas in this document.",
                 "Explain the most important concepts simply.",
                 "What topics should I focus on for revision?",
-                "Create a short list of key takeaways.",
+                "What’s the best thing about this book, and why?",
             ]
             suggestion_cols = st.columns(2, gap="small")
             for index, suggestion in enumerate(suggestions):
@@ -1882,7 +1840,7 @@ else:
             with st.chat_message(message.get("role", "assistant"), avatar=avatar):
                 st.markdown(message.get("content", ""))
                 if message.get("sources"):
-                    st.caption("SOURCE PAGES  ·  " + ", ".join(map(str, message["sources"])))
+                    st.caption("RETRIEVED PDF PAGES  ·  " + ", ".join(map(str, message["sources"])))
 
         query = st.chat_input(f"Ask a question about {book.get('name', 'this document')}…", key=f"chat_input_{book_id}")
         if st.session_state.suggested_query:
@@ -1901,7 +1859,7 @@ else:
                         answer, sources = get_answer(query, book)
                         st.markdown(answer)
                         if sources:
-                            st.caption("SOURCE PAGES  ·  " + ", ".join(map(str, sources)))
+                            st.caption("RETRIEVED PDF PAGES  ·  " + ", ".join(map(str, sources)))
                         chat_history.append({"role": "assistant", "content": answer, "sources": sources})
                     except Exception as exc:
                         st.error(f"I couldn't generate an answer. Please try again. Details: {exc}")
