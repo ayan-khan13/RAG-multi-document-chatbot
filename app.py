@@ -350,7 +350,11 @@ st.html("""
 .stApp,[data-testid=stBottom]>div {background:var(--paper);color:#182f29;color-scheme:light}
 .stApp :is(p,button,input,textarea,summary,.room,small) {font-family:Manrope,Arial,sans-serif}
 header[data-testid=stHeader]{background:transparent;height:0}
-.stMainBlockContainer{max-width:1080px;padding:32px 40px 96px}
+.stApp :is(.stMainBlockContainer,[data-testid=stBottomBlockContainer]){
+    max-width:1080px;width:100%;margin-inline:auto;padding-inline:40px;box-sizing:border-box
+}
+.stMainBlockContainer{padding-block:32px 96px}
+.stMainBlockContainer:has(.st-key-reader){padding-bottom:24px}
 .room{overflow-wrap:anywhere;text-wrap:pretty}
 .brand,.row{display:flex;align-items:center;gap:12px}
 .brand{font-size:20px;font-weight:600;letter-spacing:-.8px}
@@ -369,7 +373,7 @@ header[data-testid=stHeader]{background:transparent;height:0}
 .stApp button[kind=primary],.stApp [data-testid=stFileUploaderDropzone] button{background:var(--pine);color:white;border-color:var(--pine)}
 .stApp button[kind]:hover,.stApp [data-testid=stFileUploaderDropzone] button:hover{background:#286953;color:white}
 .stApp button:active{transform:scale(.98)}
-.stApp :focus-visible{outline:3px solid #ba631b!important;outline-offset:2px}
+.stApp :focus-visible:not([data-testid=stChatInput] *){outline:3px solid #ba631b!important;outline-offset:2px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:40px 0 64px}
 .step{font-size:16px;line-height:24px;font-weight:600}
 .step span{color:#9d4b25;font-size:14px;margin-right:12px}
@@ -390,12 +394,34 @@ header[data-testid=stHeader]{background:transparent;height:0}
 .stApp [data-testid=stCaptionContainer] {opacity:1}
 .stApp :is(details,[data-baseweb=input],[data-testid=stChatInput],textarea,input){background:white;color:#193a30}
 .stApp :is(input,textarea)::placeholder {color:#516159;opacity:1}
-.stApp [data-testid=stChatInput]>div {background:white;border-color:#82958b}
 .stApp :is(small,[data-testid=stCaptionContainer] p){color:#516159}
-.stApp [data-testid=stChatInput] button{background:var(--pine);color:white}
-.stApp [data-testid=stChatInput] button:disabled{background:#eaf1e6;color:#516159}
+/* Keep Streamlit's native multiline input and keyboard behavior. */
+.stApp [data-testid=stBottomBlockContainer]{
+    padding-block:12px max(24px,env(safe-area-inset-bottom))
+}
+.stApp [data-testid=stChatInput]{background:transparent}
+.stApp [data-testid=stChatInput]>div{
+    padding:12px 12px 12px 16px;border:1px solid #bccac1;border-radius:24px;
+    background:white;box-shadow:0 4px 16px #183d3010;
+    transition:border-color .3s var(--curve),box-shadow .3s var(--curve)
+}
+.stApp [data-testid=stChatInput]>div:focus-within{
+    border-color:var(--pine);box-shadow:0 0 0 3px #154f401c,0 4px 16px #183d3010
+}
+.stApp [data-testid=stChatInput] textarea{
+    outline:none;box-shadow:none;caret-color:var(--pine);font-size:16px;line-height:24px
+}
+.stApp [data-testid=stChatInput] button{
+    background:var(--pine);color:white;border:0;border-radius:50%;width:40px;height:40px;
+    padding:8px;transition:background-color .3s var(--curve),transform .3s var(--curve)
+}
+.stApp [data-testid=stChatInput] button:disabled{background:#e6eee8;color:#426050;opacity:1}
+.stApp [data-testid=stChatInput] button:enabled:hover{background:#236c55;transform:translateY(-2px)}
+.stApp [data-testid=stChatInput] button:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 @media(max-width:720px){
-.stMainBlockContainer{padding:48px 16px 80px}
+.stApp :is(.stMainBlockContainer,[data-testid=stBottomBlockContainer]){padding-inline:16px}
+.stMainBlockContainer{padding-block:48px 80px}
+.stApp [data-testid=stChatInput]>div{padding:8px 8px 8px 12px}
 .hero{display:block;padding:24px 0 0}
 .room h1{font-size:36px;line-height:40px}
 .room p{font-size:16px;line-height:24px;margin-top:12px}
@@ -670,7 +696,7 @@ def reading(book):
                 st.button("Unsave answer" if message.get("saved") else "Save answer",
                           key=f"save{uid}_{index}", on_click=toggle_saved, args=(uid, index))
 
-    query = st.chat_input("Ask about this PDF", key="ask"+uid) or state.suggested_query
+    query = st.chat_input("Ask a question about this PDF…", key="ask"+uid) or state.suggested_query
     state.suggested_query = None
     if query and query.strip():
         query = query.strip()
