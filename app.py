@@ -190,6 +190,7 @@ def delete_book(book_id, library):
         return False
 
     get_vectorstore(book).delete_collection()
+    st.session_state.processed_uploads.discard((book["name"], book["hash"]))
     del library[book_id]
     save_library(library)
     st.session_state.chat_histories.pop(book_id, None)
@@ -393,6 +394,36 @@ header[data-testid=stHeader]{background:transparent;height:0}
 .brand small{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.stApp *{transition:none!important;animation:none!important}.quote span{opacity:1!important}}
+.hero{background:#131209;border-radius:24px;padding:40px 48px;position:relative;overflow:hidden}
+.hero h1{background-image:linear-gradient(90deg,#fff,#b7b7b7);font-size:60px;line-height:60px}
+.hero p{color:#e3e5d9;font-size:16px;line-height:24px;margin-top:16px;max-width:380px}
+.label{font:600 12px/16px Manrope,Arial;letter-spacing:.12em;text-transform:uppercase;color:#96502c}
+.hero .label{color:#f8cd80;margin-bottom:24px}
+.brand{padding:0 0 12px}
+.brand small{background:#e4eddf;color:#244b37;padding:8px 12px;border-radius:24px}
+.art{animation:arrive .7s cubic-bezier(.22,1,.36,1)}
+@keyframes arrive{from{opacity:0;transform:translateY(24px)}}
+[data-testid=stFileUploaderDropzone]{background:white;padding:24px;border:1px dashed #859e89}
+[data-testid=stFileUploaderDropzone] button{min-width:144px}
+.steps{margin:8px 0 24px;gap:24px}
+.step{padding:8px}
+.step span{display:inline-block;background:#f6e6ce;border-radius:8px;padding:4px 8px}
+.step p{margin-top:12px}
+.st-key-sample,.st-key-reader,div[class*="st-key-volume"]{background:white;padding:24px!important;border-radius:16px!important}
+.reply{background:#edf3ea;border-radius:12px;padding:24px;line-height:1.6;color:#173d32}
+.quote{margin-top:32px}
+.stApp [data-testid=stRadio] label{color:#174c38}
+.stApp [data-testid=stSelectbox] [data-baseweb=select]>div{color:#173d32;background:white}
+.stApp [data-testid=stText]{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:960px){.hero h1{font-size:48px;line-height:48px}}
+@media(max-width:720px){
+.hero{padding:24px;border-radius:16px}
+.hero h1{font-size:36px;line-height:40px}
+.hero .label{margin-bottom:12px}
+.art{height:132px}
+.st-key-sample,.st-key-reader,div[class*="st-key-volume"]{padding:16px!important}
+.steps{gap:8px}
+}
 </style>
 <nav class="room brand" aria-label="CourseMate">
 <img width="36" alt="" src='""" + artwork(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#154f40"/><path d="M7 10l10 4v14L7 24zm22 0-10 4v14l10-4" fill="#fff7db"/><circle cx="18" cy="8" r="3" fill="#ffae62"/></svg>''') + """'>
@@ -412,10 +443,10 @@ def welcome():
             books += f'<path d="M{65+i%4} {i}H{width-i%7-4}" stroke-width=".7" opacity=".55"/>'
         books += '<path d="M26 1v42m6-42v42" stroke="#ffe4a0"/></g>'
     st.html(f"""
-    <section class="room hero"><div><h1>Ask questions.<br>Find the page.</h1>
-    <p>Upload your PDFs, ask about a tricky topic and check the pages behind each answer.</p></div>
+    <section class="room hero"><div><div class="label">Document study</div><h1>Ask your PDF.<br>See the source.</h1>
+    <p>Ask about a tricky concept, read the original passages and save the answers worth revisiting.</p></div>
     <img class="art" alt="Books, reading glasses and a sprig of leaves" src='""" + artwork(f'''<svg xmlns="http://www.w3.org/2000/svg" class="art" viewBox="0 0 440 300" role="img" aria-label="Three clothbound books and a sprig of leaves in the afternoon sun">
-    <circle cx="245" cy="142" r="122" fill="#f6cc77"/>
+    <path fill="#f8ce80" d="M34 51h3v32h-3zM19 65h33v3H19zM100 15h2v19h-2zM91 23h20v2H91z"/><circle cx="245" cy="142" r="122" fill="#f6cc77"/>
     <ellipse cx="224" cy="261" rx="203" ry="9" fill="#d9dfce"/>
     <g fill="#205743" stroke="#183e31" stroke-width="2">
     <path d="M333 246Q395 140 389 57" fill="none"/>
@@ -440,6 +471,9 @@ def guide():
     <div class="step"><span>02</span>Open a document<p>Pick one PDF and ask a question in your own words.</p></div>
     <div class="step"><span>03</span>Check the source<p>Use the page numbers below an answer to revisit the text.</p></div>
     </section>
+    """)
+    sample()
+    st.html("""
     <div class="room quote">Keep your place.<br>Follow your curiosity.</div>
     <script>
     const quote = document.querySelector('.quote');
@@ -477,6 +511,63 @@ def guide():
             st.write(body)
 
 
+def sample():
+    examples = {
+        "What is a stack?": ("A stack stores items in the order they arrive. The last item added is the first one removed.", "A stack follows the last in, first out rule. Push adds an item to the top and pop removes the top item.", 1),
+        "Give me an example": ("Think of a pile of plates. Put a blue plate on top of a white one and the blue plate comes off first.", "A pile of plates is a physical stack. Only the top plate can be removed without moving the others.", 2),
+        "How is a queue different?": ("A queue serves the oldest item first, like people waiting in line. A stack serves the newest first.", "Queues use first in, first out order. Stacks reverse that order.", 3),
+    }
+    with st.container(key="sample", border=True):
+        st.html('<div class="room label">Interactive example &nbsp; / &nbsp; Data structures.pdf</div>')
+        section("Try a question", "Explore a prepared example without uploading a file.")
+        question = st.radio("Sample question", list(examples), horizontal=True, label_visibility="collapsed")
+        answer, excerpt, page = examples[question]
+        st.html(f'<div class="room reply">{answer}</div>')
+        with st.expander(f"Read source · Page {page}"):
+            st.text(excerpt)
+
+
+def sources_panel(book, pages, key):
+    """Chroma stores zero based page metadata, while the reader uses PDF numbering."""
+    with st.expander("Inspect sources"):
+        page = st.selectbox("PDF page", pages, key="page"+key)
+        if st.button("Show page passages", key="show"+key):
+            try:
+                result = get_vectorstore(book).get(where={"page": int(page) - 1}, limit=12)
+                passages = result.get("documents") or []
+            except Exception:
+                st.warning("Could not load this page. Try again or check the original PDF.")
+                return
+            if not passages:
+                st.info("No indexed text on this page.")
+            else:
+                st.caption("Up to 12 indexed passages from this page. Text may overlap or appear out of order.")
+                with st.container(height=280):
+                    for passage in passages:
+                        st.text(passage)
+
+
+def notebook(history, uid):
+    saved = [(history[i-1]["content"], msg) for i, msg in enumerate(history) if msg.get("saved")]
+    if saved:
+        with st.expander(f"Saved answers · {len(saved)}"):
+            notes = []
+            for question, msg in saved:
+                pages = ", ".join(map(str, msg.get("sources") or []))
+                st.text(question)
+                st.markdown(msg["content"])
+                citation = "PDF pages " + pages if pages else ""
+                if citation:
+                    st.caption(citation)
+                notes.extend([question, msg["content"], citation])
+            st.download_button("Download saved answers", "\n\n".join(notes), "study-notes.txt", key="notes"+uid)
+
+
+def toggle_saved(uid, index):
+    message = state.chat_histories[uid][index]
+    message["saved"] = not message.get("saved")
+
+
 def shelf():
     section("Your library", f"{len(library)} documents · {sum(b['pages'] for b in library.values())} pages")
     with st.expander("Add PDFs", expanded=bool(state.pending_uploads)):
@@ -485,9 +576,18 @@ def shelf():
     matches = [b for b in library.values() if search in b["name"].casefold()]
     if not matches:
         st.info("No matching documents. Try a shorter filename.")
-    for book in reversed(matches):
+    if len(matches) > 1:
+        order = st.selectbox("Sort documents", ["Newest first", "Title", "Most discussed"])
+    else:
+        order = "Newest first"
+    matches.reverse()
+    if order == "Title":
+        matches.sort(key=lambda b: b["name"].casefold())
+    elif order == "Most discussed":
+        matches.sort(key=lambda b: -len(state.chat_histories.get(b["id"], [])))
+    for book in matches:
         uid = book["id"]
-        with st.container(border=True):
+        with st.container(border=True, key="volume"+uid):
             section(book["name"], f'{book["pages"]} pages · {format_size(book["size"])} · '
                     f'{len(state.chat_histories.get(uid, []))} messages')
             left, right = st.columns([3, 1])
@@ -517,7 +617,16 @@ def reading(book):
     if st.button("Back to library"):
         state.selected_book = None
         st.rerun()
-    section(book["name"], f'{book["pages"]} pages · {format_size(book["size"])} · {book["chunks"]} passages')
+    with st.container(key="reader", border=True):
+        st.html('<div class="room label">Currently reading</div>')
+        section(book["name"], f'{book["pages"]} pages · {format_size(book["size"])} · {len(history)//2} questions')
+        if len(library) > 1:
+            chosen = st.selectbox("Switch document", list(library), index=list(library).index(uid),
+                                  format_func=lambda k: library[k]["name"], key="switch"+uid)
+            if chosen != uid:
+                state.selected_book = chosen
+                st.rerun()
+    notebook(history, uid)
     if history:
         with st.expander("Conversation tools"):
             transcript = [book["name"]]
@@ -536,7 +645,7 @@ def reading(book):
             if st.button(prompt):
                 state.suggested_query = prompt
 
-    for message in history:
+    for index, message in enumerate(history):
         with st.chat_message(message["role"], avatar=":material/person:" if message["role"] == "user" else ":material/menu_book:"):
             if message["role"] == "user":
                 st.text(message["content"])
@@ -544,6 +653,10 @@ def reading(book):
                 st.markdown(message["content"])
                 if message.get("sources"):
                     st.caption("Retrieved PDF pages · " + ", ".join(map(str, message["sources"])))
+
+                    sources_panel(book, message["sources"], f"{uid}_{index}")
+                st.button("Unsave answer" if message.get("saved") else "Save answer",
+                          key=f"save{uid}_{index}", on_click=toggle_saved, args=(uid, index))
 
     query = st.chat_input("Ask about this PDF", key="ask"+uid) or state.suggested_query
     state.suggested_query = None
