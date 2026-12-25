@@ -379,9 +379,21 @@ header[data-testid=stHeader]{background:transparent;height:0}
 [data-testid=stChatMessage],details,[data-testid=stVerticalBlockBorderWrapper]{border-radius:16px}
 [data-testid=stChatMessage]{padding:24px;background:white;color:#193a30}
 [data-testid=stChatMessage]:has([data-testid=stChatMessageAvatarUser]){background:#eaf1e6}
+/* Streamlit sets its own foreground inside chat messages, even on our white cards. */
+.stApp :is([data-testid=stChatMessageContent],[data-testid=stText],[data-testid=stText] span),
+.stApp [data-testid=stMarkdown] [data-testid=stMarkdownContainer] {color:#182f29}
+.stApp [data-testid=stMarkdownContainer] :is(h1,h2,h3,h4,h5,h6,table,th,td) {color:#182f29}
+.stApp [data-testid=stMarkdownContainer] :is(th,td) {border-color:#bdcbc3}
+.stApp [data-testid=stMarkdownContainer] th {background:#eaf1e6}
+.stApp [data-testid=stMarkdownContainer] a[href] {color:#075d50;text-decoration:underline}
+.stApp [data-testid=stMarkdownContainer] blockquote {opacity:1;color:#41574e}
+.stApp [data-testid=stCaptionContainer] {opacity:1}
 .stApp :is(details,[data-baseweb=input],[data-testid=stChatInput],textarea,input){background:white;color:#193a30}
+.stApp :is(input,textarea)::placeholder {color:#516159;opacity:1}
+.stApp [data-testid=stChatInput]>div {background:white;border-color:#82958b}
 .stApp :is(small,[data-testid=stCaptionContainer] p){color:#516159}
-.stApp [data-testid=stChatInput] button{color:var(--pine)}
+.stApp [data-testid=stChatInput] button{background:var(--pine);color:white}
+.stApp [data-testid=stChatInput] button:disabled{background:#eaf1e6;color:#516159}
 @media(max-width:720px){
 .stMainBlockContainer{padding:48px 16px 80px}
 .hero{display:block;padding:24px 0 0}
